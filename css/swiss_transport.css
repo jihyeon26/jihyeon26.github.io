@@ -149,6 +149,78 @@
   text-wrap: pretty;
 }
 
+.role-summary {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.2fr) minmax(0, 1fr);
+  gap: 20px;
+  padding: 26px 0;
+  border-bottom: 1px solid var(--transport-line);
+}
+
+.role-summary h2,
+.role-summary p {
+  margin: 0;
+}
+
+.role-summary h2 {
+  font-size: 1.25rem;
+  line-height: 1.4;
+  color: var(--transport-teal-dark);
+}
+
+.role-summary p,
+.schema-example p,
+.storage-note p {
+  max-width: 80ch;
+  color: #405d62;
+  line-height: 1.7;
+}
+
+.schema-example,
+.storage-note {
+  margin-top: 30px;
+  padding-top: 24px;
+  border-top: 1px solid var(--transport-line);
+}
+
+.schema-example h3,
+.storage-note h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.schema-example table {
+  width: 100%;
+  max-width: 780px;
+  margin: 24px 0;
+  border-collapse: collapse;
+  background: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.schema-example caption {
+  padding-bottom: 10px;
+  color: #405d62;
+  font-size: 0.9375rem;
+  text-align: left;
+}
+
+.schema-example th,
+.schema-example td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--transport-line);
+  text-align: right;
+}
+
+.schema-example th:first-child {
+  text-align: left;
+}
+
+.schema-example thead {
+  color: var(--transport-teal-dark);
+  background: var(--transport-teal-soft);
+}
+
 .architecture-section,
 .decisions-section,
 .validation-section,
@@ -276,6 +348,8 @@
 }
 
 .case-links a,
+.schema-example a,
+.storage-note a,
 .hourly-step a,
 .methods-section a,
 .benchmark a {
@@ -593,6 +667,18 @@
 }
 
 @media screen and (max-width: 767px) {
+  .role-summary {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 20px 0;
+  }
+
+  .schema-example th,
+  .schema-example td {
+    padding: 10px 6px;
+    font-size: 0.875rem;
+  }
+
   .wide-container,
   .transport-header .container {
     width: calc(100% - 40px);

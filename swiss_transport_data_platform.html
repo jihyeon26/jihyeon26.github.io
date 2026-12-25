@@ -27,7 +27,7 @@
         <p class="project-tag">AWS Data Engineering · Spark · PostgreSQL</p>
         <h1>Swiss Transport Reliability Data Platform</h1>
         <p class="project-lead">
-          A bus can have several predicted arrival times before it reaches a stop. I built an AWS pipeline that tracks those changes and selects the latest valid prediction for each arrival or departure within the hour.
+          A bus can have several predicted arrival times before it reaches a stop. How can we count each arrival once and still see how the forecast changed?
         </p>
         <div class="project-actions">
           <a class="primary-action" href="swiss_transport_dashboard.html">Explore the dashboards</a>
@@ -38,11 +38,16 @@
 
     <main>
       <div class="wide-container metric-grid" aria-label="Project scale">
-        <div><strong>498M</strong><span>Audited arrival and departure events</span></div>
+        <div><strong>498M</strong><span>Arrival and departure events in the team’s Gold audit</span></div>
         <div><strong>391</strong><span>Service dates across four cantons</span></div>
         <div><strong>22.9%</strong><span>Shorter Spark script runtime in one test</span></div>
         <div><strong>Tableau</strong><span>Four questions on transport delays</span></div>
       </div>
+
+      <section class="wide-container role-summary" aria-labelledby="role-title">
+        <h2 id="role-title">My role</h2>
+        <p>In our three-person HSLU team, I built the GTFS-Realtime collection and decoding pipeline and optimized two Spark jobs that match predictions to timetables and select the latest valid update each hour. I also designed the initial PostgreSQL schema and built the Tableau dashboards for all four research questions.</p>
+      </section>
 
       <nav class="wide-container case-links" aria-label="Engineering case study sections">
         <a href="#architecture">Architecture</a>
@@ -56,7 +61,7 @@
           <div class="diagram-layout">
             <div>
               <h2>From transport feeds to Tableau</h2>
-              <p>Our three-person HSLU team studied how weather relates to delays in Zürich, Zug, Luzern and Schwyz. The 498 million events include both recorded operations and published predictions.</p>
+              <p>We studied how weather relates to delays in Zürich, Zug, Luzern and Schwyz. The 498 million events include both recorded operations and published predictions.</p>
               <h3>Keeping the original data</h3>
               <p>I used EventBridge and Lambda to capture the feed every minute. Each new snapshot in S3 triggers a decoder. Keeping the original file lets us replay an hour if a parsing rule changes.</p>
               <h3>Matching predictions to the right timetable</h3>
@@ -145,19 +150,28 @@
       <section class="validation-section" id="serving">
         <div class="wide-container">
           <p class="eyebrow">GOLD · POSTGRESQL RDS · TABLEAU</p>
-          <h2>Designing summaries that preserve meaning</h2>
-          <div class="hourly-step">
-            <div>
-              <h3>What does one row represent?</h3>
-              <p>A predicted delay and a recorded delay can refer to the same stop and time. I included the source, timing status and event type in the PostgreSQL keys so those observations stay distinct. The weather summary also distinguishes individual conditions from grouped comparisons.</p>
-              <p>With 20 GiB on RDS, the team kept event detail in S3 and loaded summaries in batches. The largest summary used 32 partitions. Each partition committed its rows and checkpoint together so a failed load could resume from the last successful batch.</p>
-              <a href="https://github.com/dilatasdelen/dw-dl-swiss-transport/blob/main/sql/gold_postgresql.sql">See the PostgreSQL schema</a>
-            </div>
-            <figure class="flow-diagram">
-              <a href="./assets/swiss_transport/rds-load.svg" target="_blank" rel="noopener noreferrer" aria-label="Open the RDS loading workflow at full size">
-                <img src="./assets/swiss_transport/rds-load.svg" alt="Step Functions checks for 6 GiB free before launch and 5 GiB during processing. Failed checks stop the load. Each successful commit advances to the next bucket, followed by SQL reconciliation and publication." loading="lazy">
-              </a>
-            </figure>
+          <h2>Designing the Gold schema for delay comparisons</h2>
+          <div class="schema-example">
+            <h3>What does one row represent?</h3>
+            <p>In <code>gold.weather_impact</code>, one row summarizes a group of events. For example, the snow row for recorded arrivals covers 6.7 million observations. Its median delay of 67 seconds is the value shown in the historical Tableau view.</p>
+            <table>
+              <caption>Recorded arrivals · Ist-Daten REAL · 9 Nov 2025–8 Nov 2026</caption>
+              <thead>
+                <tr><th scope="col">Weather group</th><th scope="col">Observations</th><th scope="col">Median delay</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Snow</th><td>6,662,770</td><td>67 s</td></tr>
+                <tr><th scope="row">All adverse weather</th><td>25,608,802</td><td>60 s</td></tr>
+              </tbody>
+            </table>
+            <p>I designed a six-column key to distinguish the source, timing status, meaning of the delay, event type, grouping and weather group. Published GTFS-RT predictions get their own snow row, separate from measured arrivals.</p>
+            <p>Snow observations also contribute to the adverse-weather total. I included <code>grouping</code> in the key so Tableau can select the right comparison without counting those observations twice.</p>
+            <a href="https://github.com/dilatasdelen/dw-dl-swiss-transport/blob/97a4e71/sql/gold_postgresql.sql#L79-L101">View the Gold schema I designed</a>
+          </div>
+          <div class="storage-note">
+            <h3>How the team fit the summaries on RDS</h3>
+            <p>Our team estimated that the largest summary would need 17.07 GiB with only 16.98 GiB free. We kept five supporting arrays in S3 and loaded all 17.2 million stop, route and time groups into PostgreSQL.</p>
+            <a href="./assets/swiss_transport/rds-load.svg" target="_blank" rel="noopener noreferrer">See the team’s RDS loading workflow</a>
           </div>
         </div>
       </section>
