@@ -493,6 +493,129 @@
   transform: translateY(-8px);
 }
 
+.transport-cover {
+  position: relative;
+  z-index: 1;
+  width: 268px;
+  height: 150px;
+  margin: 98px auto 0;
+  transition: transform 0.3s ease;
+}
+
+.transport-cover::before {
+  position: absolute;
+  top: 73px;
+  right: 24px;
+  left: 30px;
+  height: 3px;
+  background: #89bdb8;
+  border-radius: 4px;
+  content: "";
+}
+
+.transport-source,
+.transport-stage,
+.transport-dashboard {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: #174b51;
+  background: #fff;
+  border: 2px solid #8fc9c3;
+  box-shadow: 0 10px 24px rgb(26 89 91 / 14%);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+.transport-source {
+  top: 51px;
+  left: 0;
+  width: 62px;
+  height: 45px;
+  border-radius: 10px 4px 4px 10px;
+}
+
+.transport-stage {
+  top: 45px;
+  width: 52px;
+  height: 58px;
+  border-radius: 12px;
+}
+
+.transport-s3 {
+  left: 75px;
+  color: #a55316;
+  background: #fff7ec;
+  border-color: #e7af75;
+}
+
+.transport-glue {
+  left: 132px;
+}
+
+.transport-db {
+  left: 189px;
+  width: 58px;
+  font-size: 7px;
+}
+
+.transport-dashboard {
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 4px;
+  width: 61px;
+  height: 39px;
+  padding: 8px;
+  border-radius: 8px;
+}
+
+.transport-dashboard::after {
+  position: absolute;
+  top: 38px;
+  left: 29px;
+  width: 3px;
+  height: 35px;
+  background: #89bdb8;
+  content: "";
+}
+
+.transport-dashboard i {
+  width: 8px;
+  background: #df8043;
+  border-radius: 2px 2px 0 0;
+}
+
+.transport-dashboard i:nth-child(1) {
+  height: 10px;
+}
+
+.transport-dashboard i:nth-child(2) {
+  height: 18px;
+}
+
+.transport-dashboard i:nth-child(3) {
+  height: 14px;
+}
+
+.content-container:hover .transport-cover {
+  transform: translateY(-8px);
+}
+
+.project-card-link {
+  display: inline-block;
+  margin-top: 16px;
+  padding-bottom: 3px;
+  color: #176f6c;
+  border-bottom: 2px solid #9ed5cf;
+  font-size: 15px;
+  font-weight: 800;
+}
+
 .arrow {
   font-size: 24px;
   transition: transform 0.3s ease;
@@ -598,6 +721,12 @@
   .customer-cover {
     width: 210px;
     margin-top: 42px;
+  }
+
+  .transport-cover {
+    width: 248px;
+    margin-top: 36px;
+    transform: scale(0.9);
   }
 
   .customer-cluster-five {
