@@ -1,0 +1,19 @@
+flowchart TB
+    schedule([GTFS-RT · every minute]) --> capture("EventBridge + Lambda")
+    capture --> bronze[("S3 Bronze")]
+    bronze -->|Decoder Lambda| silver[("S3 Silver")]
+    static("GTFS Static") --> hourly
+    silver --> hourly("Hourly Step Functions<br/>Glue history + selection")
+    hourly --> gold("Daily Gold job")
+    history("Ist-Daten") --> gold
+    weather("Weather + terrain") --> gold
+    gold --> events[("S3 Gold")]
+    events -->|Audit + aggregate| rds[("PostgreSQL RDS")]
+    events --> detail("Athena · event detail")
+    rds --> tableau([Tableau Hyper])
+    classDef store fill:#e7f4f2,stroke:#167f7a,color:#0c625f
+    classDef source fill:#fff3e8,stroke:#b77a43,color:#73421d
+    classDef focus fill:#14353b,stroke:#14353b,color:#fff
+    class bronze,silver,events,rds store
+    class static,history,weather source
+    class hourly,gold,tableau focus

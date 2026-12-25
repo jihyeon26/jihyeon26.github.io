@@ -53,14 +53,23 @@
 
       <section class="architecture-section" id="architecture">
         <div class="wide-container">
-          <h2>From transport feeds to Tableau</h2>
-          <p class="section-copy">Our three-person HSLU team studied how weather relates to delays across four Swiss cantons. We combined minute-by-minute predictions with GTFS Static timetables, historical Ist-Daten records, Open-Meteo weather and elevation, and Swiss boundaries.</p>
-          <figure class="evidence-figure architecture-figure">
-            <a href="./assets/swiss_transport/architecture.png" target="_blank" rel="noopener noreferrer" aria-label="Open the complete data platform architecture at full size">
-              <img src="./assets/swiss_transport/architecture.png" alt="Architecture diagram showing GTFS-Realtime, historical transport, GTFS Static, weather, elevation, and boundaries flowing through Lambda into an Amazon S3 Bronze, Silver, and Gold data lake, then AWS Glue, PostgreSQL, and Tableau" decoding="async">
-            </a>
-            <figcaption><strong>Team architecture.</strong> Detailed events stay in S3. PostgreSQL serves summaries for analysis. Select any image on this page to open it at full size.</figcaption>
-          </figure>
+          <div class="diagram-layout">
+            <div>
+              <h2>From transport feeds to Tableau</h2>
+              <p>Our three-person HSLU team studied how weather relates to delays across four Swiss cantons. The pipeline combines real-time predictions and recorded operations at the stop level.</p>
+              <h3>Hourly predictions</h3>
+              <p>EventBridge invokes the collector every minute. Each new Bronze snapshot triggers the decoder. Glue matches the decoded records to versioned timetables and selects the latest valid prediction in the hour.</p>
+              <h3>Daily event records</h3>
+              <p>Gold resolves duplicate predictions across runs and keeps Ist-Daten records under their own source. Both sources use the same weather, elevation and canton references.</p>
+              <h3>Two ways to query the data</h3>
+              <p>Athena reads detailed events in S3. PostgreSQL serves six summaries and two versioned lookups for the Tableau extracts.</p>
+            </div>
+            <figure class="flow-diagram">
+              <a href="./assets/swiss_transport/architecture.svg" target="_blank" rel="noopener noreferrer" aria-label="Open the architecture diagram at full size">
+                <img src="./assets/swiss_transport/architecture.svg" alt="The hourly GTFS-RT and Static pipeline joins Ist-Daten and weather in Gold. S3 serves event detail to Athena and audited summaries to PostgreSQL and Tableau.">
+              </a>
+            </figure>
+          </div>
         </div>
       </section>
 
@@ -215,14 +224,14 @@
             <div>
               <h3>RDS · A separate Step Functions workflow</h3>
               <p>With 20 GiB on RDS, the team kept detailed events in S3 and loaded six summaries and two versioned lookups from the 25 November snapshot into PostgreSQL. I defined composite keys in the initial DDL to protect each summary’s grain.</p>
-              <p>The team loaded 32 persistence buckets sequentially. Step Functions managed buckets 02–31, checking storage and job status. After SQL reconciliation confirmed all 32 checkpoints and 17,174,568 rows, the team opened the view for queries.</p>
+              <p>Step Functions managed buckets 02–31. Before each launch it checked the script, job configuration and available storage. During execution, a failed monitoring check or less than 5 GiB free triggered a stop request.</p>
+              <p>Each bucket committed its rows and checkpoint in one transaction. The team published the view after SQL reconciliation confirmed all 32 checkpoints and 17,174,568 rows.</p>
               <a href="https://github.com/dilatasdelen/dw-dl-swiss-transport/blob/main/sql/gold_postgresql.sql">PostgreSQL DDL</a>
             </div>
-            <figure class="evidence-figure">
-              <a href="./assets/swiss_transport/rds-workflow.png" target="_blank" rel="noopener noreferrer" aria-label="Open the full RDS persistence loading workflow">
-                <img src="./assets/swiss_transport/rds-workflow.png" alt="Step Functions graph for the RDS load showing storage checks, Glue execution, bucket progression and failure paths" loading="lazy" decoding="async">
+            <figure class="flow-diagram">
+              <a href="./assets/swiss_transport/rds-load.svg" target="_blank" rel="noopener noreferrer" aria-label="Open the RDS loading workflow at full size">
+                <img src="./assets/swiss_transport/rds-load.svg" alt="Step Functions checks for 6 GiB free before launch and 5 GiB during processing. Failed checks stop the load. Each successful commit advances to the next bucket, followed by SQL reconciliation and publication." loading="lazy">
               </a>
-              <figcaption>RDS load controller. Open the full diagram to inspect the CloudWatch storage checks, Glue job loop and stop conditions.</figcaption>
             </figure>
           </div>
           <div class="serving-summary">

@@ -1,0 +1,15 @@
+flowchart TB
+    start([Next bucket · 02–31]) --> ready{"Ready?<br/>≥ 6 GiB free"}
+    ready -->|No| stop([Stop for review])
+    ready -->|Yes| run("Glue loads one bucket")
+    run --> monitor{"Healthy?<br/>≥ 5 GiB free"}
+    monitor -->|No| stop
+    monitor -->|Yes| commit("Validate and commit<br/>rows + checkpoint")
+    commit --> remaining{"More?"}
+    remaining -->|Yes| start
+    remaining -->|No| sql("Reconcile all 32 buckets")
+    sql --> publish([Publish the view])
+    classDef check fill:#fff3e8,stroke:#b77a43,color:#73421d
+    classDef final fill:#14353b,stroke:#14353b,color:#fff
+    class ready,monitor,remaining,stop check
+    class publish,start final

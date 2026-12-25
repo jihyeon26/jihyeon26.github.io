@@ -164,6 +164,36 @@
   line-height: 1.7;
 }
 
+.diagram-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 64px);
+}
+
+.diagram-layout h3 {
+  margin: 28px 0 0;
+  color: var(--transport-teal-dark);
+  font-size: 1.125rem;
+}
+
+.diagram-layout p {
+  margin: 8px 0 0;
+  color: #405d62;
+  line-height: 1.7;
+}
+
+.flow-diagram {
+  margin: 0;
+  text-align: center;
+}
+
+.flow-diagram img {
+  display: block;
+  width: 100%;
+  margin: auto;
+}
+
 .evidence-figure,
 .dashboard-figure {
   margin: 28px 0 0;
@@ -730,7 +760,12 @@
   background: var(--transport-ink);
 }
 
+
 @media screen and (max-width: 1023px) {
+  .diagram-layout {
+    grid-template-columns: 1fr;
+  }
+
   .metric-grid,
   .methods-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
