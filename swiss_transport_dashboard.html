@@ -24,10 +24,10 @@
 
     <header class="transport-header dashboard-header">
       <div class="container">
-        <p class="project-tag">Tableau · Analytical Storytelling</p>
+        <p class="project-tag">Tableau · Transport Analytics</p>
         <h1>Weather &amp; Public Transport Reliability in Switzerland</h1>
         <p class="project-lead">
-          I built four Tableau views to explore delays by weather, stop, elevation and time of day. Each view shows the observations behind the comparison. Select a screenshot to enlarge it.
+          Which stops deserve a closer look? I designed the Tableau workbook so an analyst can move from a regional ranking to a single stop, check how late vehicles were and see how many observations support the comparison.
         </p>
         <div class="project-actions">
           <a class="primary-action" href="https://public.tableau.com/app/profile/ji.hyeon.choung/viz/Weather_and_Public_Transport_Reliability_in_Switzerland/RQ1-GTFS-RTpublisheddelays" target="_blank" rel="noopener noreferrer">Open interactive Tableau workbook</a>
@@ -48,24 +48,24 @@
         <div class="wide-container">
           <p class="eyebrow">RQ1 · WEATHER &amp; DELAY DISTRIBUTIONS</p>
           <h2>How do delays vary by weather?</h2>
-          <p class="section-copy">I used separate views for recorded delays in Ist-Daten and published predictions in GTFS-Realtime. The Luzern pilot matches the two sources for 180 arrivals.</p>
+          <p class="section-copy">I gave recorded arrivals and published predictions separate views because they answer different questions. A small pilot at Luzern Bahnhof links them for individual arrivals, where we can see how a forecast changed.</p>
           <div class="dashboard-gallery two-up">
             <figure class="dashboard-figure">
               <a href="./assets/swiss_transport/dashboard_rq1_historical.png" target="_blank" rel="noopener noreferrer" aria-label="Open the RQ1 historical dashboard at full size">
                 <img src="./assets/swiss_transport/dashboard_rq1_historical.png" alt="Tableau dashboard comparing historical recorded arrival delay medians, P90 values, severe-delay rates, and monthly trends by weather" decoding="async">
               </a>
-              <figcaption><strong>Recorded arrivals · 9 Nov 2025–8 Nov 2026</strong> The 90th percentile (P90) was 182 seconds in normal weather, 198 in rain, 200 in snow and 156 in frost.</figcaption>
+              <figcaption><strong>Recorded arrivals · 9 Nov 2025–8 Nov 2026</strong> Rain and snow had higher 90th-percentile delays than normal weather. Frost had lower delays. A single adverse-weather average would hide that difference.</figcaption>
             </figure>
             <figure class="dashboard-figure">
               <a href="./assets/swiss_transport/dashboard_rq1_gtfs_rt.png" target="_blank" rel="noopener noreferrer" aria-label="Open the RQ1 GTFS-Realtime dashboard at full size">
                 <img src="./assets/swiss_transport/dashboard_rq1_gtfs_rt.png" alt="Tableau dashboard comparing GTFS-Realtime published delays by weather and a Luzern Bahnhof arrival-prediction pilot" decoding="async">
               </a>
-              <figcaption><strong>Published predictions · 9 Nov–5 Dec 2026</strong> Normal and pooled adverse groups both had a 72-second median and 216-second P90. Snow reached 264 seconds. Of 16,250,291 usable predictions, 550,004 lacked a weather match.</figcaption>
+              <figcaption><strong>Published predictions · 9 Nov–5 Dec 2026</strong> The median predicted delay was 72 seconds in both normal and adverse weather. The coverage note shows how many predictions lacked a weather match.</figcaption>
             </figure>
           </div>
           <div class="pilot-note">
-            <strong>Luzern Bahnhof · 180 arrivals on five VBL lines</strong>
-            <p>On 25 Nov 2026 from 07:06 to 09:59, I compared predictions from five to one minute before schedule with recorded arrivals. For the 08:13 line 2 service, the predicted delay rose from 156 to 276 seconds. The bus arrived 474 seconds late.</p>
+            <strong>How much did the forecast change?</strong>
+            <p>I matched five predictions per arrival to the recorded outcome for 180 arrivals across five lines on one morning. For the 08:13 bus on line 2, the predicted delay rose from 156 seconds five minutes before schedule to 276 seconds one minute before. The bus arrived 474 seconds late.</p>
           </div>
         </div>
       </section>
@@ -75,18 +75,14 @@
           <div class="research-copy">
             <p class="eyebrow">RQ2 · STOP-LEVEL DIFFERENCES</p>
             <h2>Where do median delays rise most in adverse weather?</h2>
-            <p>The ranking compares each eligible stop’s adverse-weather median with its normal-weather median. Selecting a stop reveals both medians and observation counts, preventing a large difference from being read without its underlying delay level or sample size.</p>
-            <ul class="insight-list">
-              <li>Eligibility requires at least 30 usable observations in each weather group.</li>
-              <li>Version-aware stop references prevent newer names or locations from being assigned to older events.</li>
-              <li>The largest eligible median increase in each canton ranged from 20 seconds in Zug to 68 seconds in Zürich.</li>
-            </ul>
+            <p>I paired the ranking with a map and a stop profile. A small increase can still matter when a stop already has long delays in normal weather.</p>
+            <p>At Baldegg, Kantonsschule, the median rose from 147 to 171 seconds. The profile shows the sample sizes alongside those values, so the analyst can judge how much evidence supports the comparison.</p>
           </div>
           <figure class="dashboard-figure">
             <a href="./assets/swiss_transport/dashboard_rq2_luzern.png" target="_blank" rel="noopener noreferrer" aria-label="Open the RQ2 stop-level dashboard at full size">
               <img src="./assets/swiss_transport/dashboard_rq2_luzern.png" alt="Tableau dashboard ranking stops by adverse-weather median delay increase with a canton map and a selected stop delay profile" loading="lazy" decoding="async">
             </a>
-            <figcaption><strong>Selected example: Baldegg, Kantonsschule.</strong> The view pairs its +24-second median difference with 309 normal and 39 adverse observations.</figcaption>
+            <figcaption>Each ranked stop has at least 30 observations per weather group. Baldegg had 309 in normal weather and 39 in adverse weather.</figcaption>
           </figure>
         </div>
       </section>
@@ -96,18 +92,18 @@
           <div class="research-copy">
             <p class="eyebrow">RQ3 · TEMPERATURE &amp; ELEVATION</p>
             <h2>How do delays vary with temperature at different elevations?</h2>
-            <p>The dashboard compares cold, normal-temperature, and hot groups across elevation bands, then repeats the contrast after excluding rain, snow, and strong wind. That second panel makes a confounded pattern visible instead of burying it in a footnote.</p>
+            <p>At stops at 1,000 metres or higher, the 90th-percentile delay (P90) was longer in cold conditions. I added a second comparison to see how much of that gap remained after excluding rain, snow and strong wind.</p>
             <div class="comparison-callout">
               <div><span>All conditions</span><strong>+21 s</strong><small>high-elevation cold P90 vs normal</small></div>
               <div><span>No rain / snow / strong wind</span><strong>+3 s</strong><small>the same contrast after exclusion</small></div>
             </div>
-            <p class="method-note">This is a descriptive contrast. It reflects the services, periods, and accompanying conditions represented in each group; it is not a causal estimate of cold weather.</p>
+            <p class="method-note">The gap narrowed to three seconds. The groups also cover different services and periods, which can affect the comparison.</p>
           </div>
           <figure class="dashboard-figure">
             <a href="./assets/swiss_transport/dashboard_rq3_temperature.png" target="_blank" rel="noopener noreferrer" aria-label="Open the RQ3 temperature and elevation dashboard at full size">
               <img src="./assets/swiss_transport/dashboard_rq3_temperature.png" alt="Tableau dashboard comparing delay metrics across temperature and elevation bands with and without concurrent rain, snow, or strong wind" loading="lazy" decoding="async">
             </a>
-            <figcaption>Two comparison scopes expose how the high-elevation cold P90 gap changes when concurrent hazards are removed.</figcaption>
+            <figcaption>The two panels use the same temperature bands so readers can compare the results directly.</figcaption>
           </figure>
         </div>
       </section>
@@ -117,7 +113,7 @@
           <div class="research-copy">
             <p class="eyebrow">RQ4 · RECURRING HOTSPOTS</p>
             <h2>Where do severe delays recur?</h2>
-            <p>A stop can look problematic because it has more observations, not because delay repeats reliably. RQ4 first defines a valid week, then a severe week, then a recurring hotspot. The dashboard shows eligible weeks separately for normal and adverse weather.</p>
+            <p>I used a heatmap to show where delays recur by route and hour. For each weather group, I calculated coverage against eligible weeks with at least one observation of that condition. This helps readers spot comparisons based on very few weeks.</p>
             <div class="coverage-stats">
               <div><strong>2,394</strong><span>shortlisted stop–route–time candidates</span></div>
               <div><strong>259</strong><span>comparable in both weather scopes</span></div>
@@ -131,48 +127,30 @@
             <a href="./assets/swiss_transport/dashboard_rq4_hotspots.png" target="_blank" rel="noopener noreferrer" aria-label="Open the RQ4 recurring hotspot dashboard at full size">
               <img src="./assets/swiss_transport/dashboard_rq4_hotspots.png" alt="Tableau dashboard showing recurring delay hotspots by canton, day type, and hour, with severe and valid week denominators by weather" loading="lazy" decoding="async">
             </a>
-            <figcaption>The heatmap narrows the network to a local hour; the selected bar then reveals normal and adverse valid-week coverage.</figcaption>
+            <figcaption>Selecting a time slot reveals the stop and line rankings. Each bar opens a breakdown of severe weeks and coverage.</figcaption>
           </figure>
         </div>
       </section>
 
       <section class="methods-section">
         <div class="wide-container">
-          <p class="eyebrow">DEFINITIONS &amp; REPRODUCIBILITY</p>
-          <h2>How the metrics are calculated</h2>
-          <div class="methods-grid">
-            <article><strong>Severe delay</strong><p>An arrival or departure delay of at least 180 seconds.</p></article>
-            <article><strong>Usable delay</strong><p>A record that satisfies the selected source, event, matching, and delay-validity rules.</p></article>
-            <article><strong>Valid RQ4 week</strong><p>At least 10 usable arrivals for the stop–route–hour group.</p></article>
-            <article><strong>Recurring hotspot</strong><p>At least five valid weeks, severe delays in at least 20% of arrivals, at least 50% severe weeks, and sufficient week coverage.</p></article>
-            <article><strong>Weather comparison</strong><p>Normal and adverse scopes retain their own observation or valid-week denominators.</p></article>
-            <article><strong>Delivery</strong><p>Fixed Hyper extracts and saved workbook state reproduce the portfolio views without querying live AWS resources.</p></article>
-          </div>
+          <h2>How to read the weekly comparison</h2>
+          <p class="section-copy">A week needs at least ten usable arrivals. It counts as severe when at least one in five arrivals is three minutes late or more. A recurring hotspot has severe delays in at least half its valid weeks, with at least five valid weeks and 50% coverage.</p>
+          <a href="https://github.com/dilatasdelen/dw-dl-swiss-transport/blob/main/docs/dashboard/REPRODUCTION.md">See the workbook preparation and metric definitions</a>
         </div>
       </section>
+
 
       <section class="handoff-section dashboard-cta">
         <div class="wide-container handoff-card">
           <div>
-            <p class="eyebrow">INTERACTIVE VERSION</p>
-            <h2>Filter the complete workbook on Tableau Public</h2>
-            <p>The screenshots above preserve the submitted evidence. The public workbook adds hover details, source and event controls, canton filters, route selection, and research-question navigation.</p>
+            <h2>Explore a route in Tableau Public</h2>
+            <p>Start with the Luzern pilot and switch bus lines to compare forecasts with recorded arrivals.</p>
           </div>
           <a class="primary-action" href="https://public.tableau.com/app/profile/ji.hyeon.choung/viz/Weather_and_Public_Transport_Reliability_in_Switzerland/RQ1-GTFS-RTpublisheddelays" target="_blank" rel="noopener noreferrer">Launch Tableau Public</a>
         </div>
       </section>
 
-      <section class="limitations-section dashboard-limitations">
-        <div class="wide-container">
-          <h2>Study limitations</h2>
-          <div class="limitations-grid">
-            <article><strong>No causal claim</strong><p>Differences may reflect route mix, season, schedule, demand, geography, or other unobserved factors in addition to weather.</p></article>
-            <article><strong>Limited forecast horizon</strong><p>The GTFS-Realtime period covers 9 Nov–5 Dec 2026; it cannot represent full seasonal forecast behavior.</p></article>
-            <article><strong>Narrow accuracy pilot</strong><p>The forecast-versus-recorded pilot covers one morning, one station, and five VBL lines.</p></article>
-            <article><strong>Coverage before ranking</strong><p>RQ2 and RQ4 exclude groups that do not meet their comparison thresholds; the dashboard describes the eligible subset, not every stop or route.</p></article>
-          </div>
-        </div>
-      </section>
     </main>
 
     <footer id="footer" class="section">

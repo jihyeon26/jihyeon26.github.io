@@ -24,10 +24,10 @@
 
     <header class="transport-header">
       <div class="container">
-        <p class="project-tag">HSLU Team Project · AWS Data Engineering</p>
+        <p class="project-tag">AWS Data Engineering · Spark · PostgreSQL</p>
         <h1>Swiss Transport Reliability Data Platform</h1>
         <p class="project-lead">
-          I built the GTFS-Realtime collection and decoding pipeline, optimized two AWS Glue jobs, designed the initial PostgreSQL schema and developed the Tableau dashboards.
+          A bus can have several predicted arrival times before it reaches a stop. I built an AWS pipeline that tracks those changes and selects the latest valid prediction for each arrival or departure within the hour.
         </p>
         <div class="project-actions">
           <a class="primary-action" href="swiss_transport_dashboard.html">Explore the dashboards</a>
@@ -38,17 +38,17 @@
 
     <main>
       <div class="wide-container metric-grid" aria-label="Project scale">
-        <div><strong>498,153,725</strong><span>Audited arrivals and departures</span></div>
-        <div><strong>391</strong><span>Service dates by 5 Dec 2026</span></div>
-        <div><strong>4 cantons</strong><span>Zürich, Zug, Luzern and Schwyz</span></div>
-        <div><strong>PostgreSQL</strong><span>6 summaries and 2 lookups</span></div>
+        <div><strong>498M</strong><span>Audited arrival and departure events</span></div>
+        <div><strong>391</strong><span>Service dates across four cantons</span></div>
+        <div><strong>22.9%</strong><span>Shorter Spark script runtime in one test</span></div>
+        <div><strong>Tableau</strong><span>Four questions on transport delays</span></div>
       </div>
 
       <nav class="wide-container case-links" aria-label="Engineering case study sections">
         <a href="#architecture">Architecture</a>
-        <a href="#hourly">Hourly workflow</a>
+        <a href="#hourly">Data quality</a>
         <a href="#spark">Spark optimization</a>
-        <a href="#serving">Gold and RDS</a>
+        <a href="#serving">Data modeling</a>
       </nav>
 
       <section class="architecture-section" id="architecture">
@@ -56,13 +56,13 @@
           <div class="diagram-layout">
             <div>
               <h2>From transport feeds to Tableau</h2>
-              <p>Our three-person HSLU team studied how weather relates to delays across four Swiss cantons. The pipeline combines real-time predictions and recorded operations at the stop level.</p>
-              <h3>Hourly predictions</h3>
-              <p>EventBridge invokes the collector every minute. Each new Bronze snapshot triggers the decoder. Glue matches the decoded records to versioned timetables and selects the latest valid prediction in the hour.</p>
-              <h3>Daily event records</h3>
-              <p>Gold resolves duplicate predictions across runs and keeps Ist-Daten records under their own source. Both sources use the same weather, elevation and canton references.</p>
-              <h3>Two ways to query the data</h3>
-              <p>Athena reads detailed events in S3. PostgreSQL serves six summaries and two versioned lookups for the Tableau extracts.</p>
+              <p>Our three-person HSLU team studied how weather relates to delays in Zürich, Zug, Luzern and Schwyz. The 498 million events include both recorded operations and published predictions.</p>
+              <h3>Keeping the original data</h3>
+              <p>I used EventBridge and Lambda to capture the feed every minute. Each new snapshot in S3 triggers a decoder. Keeping the original file lets us replay an hour if a parsing rule changes.</p>
+              <h3>Matching predictions to the right timetable</h3>
+              <p>Hourly Glue jobs use the timetable version associated with each prediction. Daily processing resolves duplicates across batches and adds weather and elevation. Recorded arrivals retain their own source label.</p>
+              <h3>Supporting different queries</h3>
+              <p>Analysts can inspect individual events in S3 with Athena. For Tableau, PostgreSQL serves summaries and reference data so a dashboard filter can work on a smaller dataset.</p>
             </div>
             <figure class="flow-diagram">
               <a href="./assets/swiss_transport/architecture.svg" target="_blank" rel="noopener noreferrer" aria-label="Open the architecture diagram at full size">
@@ -75,128 +75,68 @@
 
       <section class="flow-section" id="hourly">
         <div class="wide-container">
-          <p class="eyebrow">GTFS-RT · HOURLY PROCESSING</p>
-          <h2>How one hour of predictions reaches Silver</h2>
-          <p class="section-copy">At 16:10 UTC on 5 November 2026, the launcher would check the 15:00–16:00 UTC partition. This example uses the default <code>v1</code> run tag. The ten-minute buffer gives the decoder time to finish. The launcher checks every stored snapshot before starting Glue.</p>
-
+          <p class="eyebrow">GTFS-RT · LAMBDA · STEP FUNCTIONS</p>
+          <h2>What happens when an hourly batch is incomplete?</h2>
+          <p class="section-copy">The last snapshot of the hour may still be decoding when the batch starts. Before launching Glue, the pipeline checks that each stored snapshot has a decoded file and a quality report confirming the parse and checksum.</p>
           <div class="hourly-step">
             <div>
-              <h3>Every minute · EventBridge invokes the collector</h3>
-              <p>I built the Lambda collector to save each full protobuf feed in S3. The filename combines the capture timestamp and SHA-256 hash. Each request also gets an audit record under <code>audit/gtfs_rt/</code>.</p>
-              <code class="object-path">bronze/<wbr>gtfs_rt/<wbr>ingest_date=2026-11-05/<wbr>hour=15/</code>
-              <a href="https://github.com/dilatasdelen/dw-dl-swiss-transport/blob/main/src/ingestion/collect_gtfs_rt.py">Collector code</a>
+              <h3>Handling retries and timetable changes</h3>
+              <p>A missing file or timetable stops the launch. If the same inputs already have a verified checkpoint, the launcher skips the repeat request.</p>
+              <p>When the timetable changes mid-hour, Step Functions runs the history job once per version. A single selection job reads those results together. A final check confirms the inputs stayed unchanged before recording completion.</p>
+              <a href="https://github.com/dilatasdelen/dw-dl-swiss-transport/blob/main/src/orchestration/gtfs_rt_batch_launcher.py">Read the batch checks</a>
             </div>
             <figure class="evidence-figure">
-              <a href="./assets/swiss_transport/collector-target.png" target="_blank" rel="noopener noreferrer" aria-label="Open EventBridge target invoking the gtfs-rt-collector Lambda with a scheduled timestamp at full size">
-                <img src="./assets/swiss_transport/collector-target.png" alt="EventBridge target invoking the gtfs-rt-collector Lambda with a scheduled timestamp" loading="lazy" decoding="async">
+              <a href="./assets/swiss_transport/silver-folders.png" target="_blank" rel="noopener noreferrer" aria-label="Open the S3 folder listing at full size">
+                <img src="./assets/swiss_transport/silver-folders.png" alt="S3 folders for decoded snapshots, prediction history and event selection" loading="lazy" decoding="async">
               </a>
-              <figcaption>The minute schedule passes its scheduled time to the collector.</figcaption>
+              <figcaption>Separate S3 folders let us trace a selected prediction back to its history and the decoded feed.</figcaption>
             </figure>
-          </div>
-          <div class="hourly-step">
-            <div>
-              <h3>On upload · S3 triggers the decoder</h3>
-              <p>Only new <code>.pb</code> objects under <code>bronze/gtfs_rt/</code> trigger my decoder Lambda. It writes compressed JSON Lines and a quality record to the same date and hour in their respective prefixes.</p>
-              <code class="object-path">silver/<wbr>gtfs_rt_decoded/<wbr>ingest_date=2026-11-05/<wbr>hour=15/</code>
-              <code class="object-path">quality/<wbr>gtfs_rt_snapshot_decode/<wbr>ingest_date=2026-11-05/<wbr>hour=15/</code>
-              <a href="https://github.com/dilatasdelen/dw-dl-swiss-transport/blob/main/src/processing/gtfs_rt_decoder_lambda.py">Decoder code</a>
-            </div>
-            <figure class="evidence-figure">
-              <a href="./assets/swiss_transport/silver-folders.png" target="_blank" rel="noopener noreferrer" aria-label="Open S3 Silver folders for decoded snapshots, processed history and event selection at full size">
-                <img src="./assets/swiss_transport/silver-folders.png" alt="S3 Silver folders for decoded snapshots, processed history and event selection" loading="lazy" decoding="async">
-              </a>
-              <figcaption>S3 keeps decoded snapshots, prediction history and selected events in separate folders.</figcaption>
-            </figure>
-          </div>
-          <div class="hourly-step">
-            <div>
-              <h3>16:10 UTC · The launcher checks the previous hour</h3>
-              <p>A second EventBridge schedule invokes the launcher Lambda. It pairs each raw snapshot with one <code>.jsonl.gz</code> file and one quality JSON, checks parsing and hashes, and looks for stops and stop-times Parquet files for each observed feed version.</p>
-              <p>Missing or inconsistent inputs stop the launch before Glue starts. A matching input fingerprint and completion record let the launcher skip a repeat request.</p>
-              <a href="https://github.com/dilatasdelen/dw-dl-swiss-transport/blob/main/src/orchestration/gtfs_rt_batch_launcher.py">Launcher and verification code</a>
-            </div>
-            <figure class="evidence-figure">
-              <a href="./assets/swiss_transport/hourly-schedule.png" target="_blank" rel="noopener noreferrer" aria-label="Open EventBridge cron expression with minute 10 and every hour selected at full size">
-                <img src="./assets/swiss_transport/hourly-schedule.png" alt="EventBridge cron expression with minute 10 and every hour selected" loading="lazy" decoding="async">
-              </a>
-              <figcaption>The batch schedule runs at minute 10 of each hour.</figcaption>
-            </figure>
-          </div>
-
-          <div class="batch-flow">
-            <h3>Step Functions Standard</h3>
-            <ol>
-              <li><code>RunGlue1ForEachVersion</code><strong>Glue Job 1 · History</strong>One run per observed version. The Map processes versions in sequence.</li>
-              <li><code>RunGlue2</code><strong>Glue Job 2 · Selection</strong>One run combines the history run IDs for the hour.</li>
-              <li><code>VerifyCompletedBatch</code><strong>Lambda · Verification</strong>The launcher checks manifests, reports and completion markers, then recomputes the input fingerprint.</li>
-            </ol>
-            <p>When the checks pass, Lambda writes the completion record to S3.</p>
-            <code class="object-path">audit/<wbr>gtfs_rt_batch/<wbr>ingest_date=2026-11-05/<wbr>hour=15/<wbr>v1.complete.json</code>
-            <a href="https://github.com/jihyeon26/2026-09-data-lake-warehouse/blob/main/infra/gtfs_rt_hourly/state_machine.asl.json">Hourly state machine definition</a>
           </div>
         </div>
       </section>
 
+
       <section class="decisions-section" id="spark">
         <div class="wide-container">
           <p class="eyebrow">AWS GLUE · APACHE SPARK</p>
-          <h2>Optimizing the two Spark jobs</h2>
+          <h2>Reducing the data Spark has to sort</h2>
           <div class="hourly-step">
             <div>
-              <h3>Job 1 · Filter before joining the timetable</h3>
-              <p>I broadcast the stop and canton reference to filter predictions to Zürich, Zug, Luzern and Schwyz. A semi-join narrows Static <code>stop_times</code> to the relevant trips. If the feed changes mid-hour, each run matches only its own version’s rows.</p>
-              <p>In the processing pilot, 99.14% of 3,668,581 filtered records matched Static. The job retained 31,425 added-trip records without a match.</p>
-              <code class="object-path">silver/<wbr>gtfs_rt_processed/<wbr>run_id=…/<wbr>prediction_history/</code>
-              <a href="https://github.com/dilatasdelen/dw-dl-swiss-transport/blob/main/src/processing/glue_staging_silver.py">Job 1 source</a>
+              <h3>Filter before joining</h3>
+              <p>I broadcast the small stop reference to filter the feed to four cantons, then used a semi-join to keep only the relevant timetable rows. Added trips without a timetable match stayed visible for review.</p>
+              <a href="https://github.com/dilatasdelen/dw-dl-swiss-transport/blob/main/src/processing/glue_staging_silver.py">See the timetable join</a>
             </div>
-            <figure class="evidence-figure">
-              <a href="./assets/swiss_transport/history-runs.png" target="_blank" rel="noopener noreferrer" aria-label="Open Successful Glue Silver history runs with local start times and 4 DPU capacity at full size">
-                <img src="./assets/swiss_transport/history-runs.png" alt="Successful Glue Silver history runs with local start times and 4 DPU capacity" loading="lazy" decoding="async">
-              </a>
-              <figcaption>Job 1 run history · 8 December 2026, local console times.</figcaption>
-            </figure>
-          </div>
-          <div class="hourly-step">
             <div>
-              <h3>Job 2 · Rank predictions on five fields</h3>
-              <p>I checked repeated prediction signatures for conflicting values, then calculated ranks and revision counts using only the event key, prediction signature, feed timestamp, value signature and delay. Subtracting the ascending rank from the group size and adding one avoided a second sort.</p>
-              <p>I joined the selected rows back to their full records. Each candidate represents the latest valid published prediction in the window. Ist-Daten provides recorded arrivals separately.</p>
-              <code class="object-path">silver/<wbr>gtfs_rt_event_selection/<wbr>run_id=…/</code>
-              <a href="https://github.com/dilatasdelen/dw-dl-swiss-transport/blob/main/src/processing/glue_event_selection.py">Job 2 source</a>
+              <h3>Sort only the fields needed for ranking</h3>
+              <p>I used five fields to track revisions and joined back to the full records after selection. Once the predictions were in time order, I could identify the last one from the group size and its rank, saving a second sort.</p>
+              <a href="https://github.com/dilatasdelen/dw-dl-swiss-transport/blob/main/src/processing/glue_event_selection.py">See the selection logic</a>
             </div>
-            <figure class="evidence-figure">
-              <a href="./assets/swiss_transport/selection-outputs.png" target="_blank" rel="noopener noreferrer" aria-label="Open S3 output folders for event candidates, exclusions, quality, revisions and capture lineage at full size">
-                <img src="./assets/swiss_transport/selection-outputs.png" alt="S3 output folders for event candidates, exclusions, quality, revisions and capture lineage" loading="lazy" decoding="async">
-              </a>
-              <figcaption>A 17 November selection run preserved candidates, revision summaries, quality checks and links to the original captures.</figcaption>
-            </figure>
           </div>
           <div class="benchmark">
             <div>
-              <p class="eyebrow">JOB 2 · SINGLE-HOUR EXPERIMENT</p>
-              <h3>22.94% shorter script runtime</h3>
-              <p>Both runs used four workers and the same 6,955,888 history rows from 5 November 2026, 15:00–16:00 UTC. Both produced 197,517 candidates and flagged 80,575 events with revisions. Shared counts, exclusion reasons and quality counters agreed.</p>
-              <p>The timer excludes Spark initialization. The comparison covers aggregate checks for this input. Row-by-row equivalence and AWS charges were outside the measurement.</p>
+              <p class="eyebrow">ONE HOUR · FOUR WORKERS</p>
+              <h3>22.9% shorter script runtime</h3>
+              <p>I ran both versions of the selection job on the same input. Both returned 197,517 candidates and the same counts for exclusions and quality checks. The timings exclude Spark initialization.</p>
               <a href="https://github.com/jihyeon26/2026-09-data-lake-warehouse/blob/main/docs/gtfs_rt_event_selection_performance.md">Experiment notes and run reports</a>
             </div>
             <dl class="timings" aria-label="Job 2 script time in seconds">
               <dt>Original script</dt>
-              <dd><strong>316.114 s</strong><span></span></dd>
+              <dd><strong>316.1 s</strong><span></span></dd>
               <dt>Optimized script</dt>
-              <dd><strong>243.596 s</strong><span></span></dd>
+              <dd><strong>243.6 s</strong><span></span></dd>
             </dl>
           </div>
           <div class="hourly-step">
             <div>
-              <h3>Routine monitoring · Compact diagnostics</h3>
-              <p>I kept per-capture counts and rejection reasons while dropping unused diagnostic columns and skipping empty blocking outputs. Full diagnostics remain available for investigations. Fixture tests compare candidates, revision summaries, blocked events and lineage across ranking modes.</p>
+              <h3>Checking what changed</h3>
+              <p>I used test cases to compare selected predictions, revision counts and source links across ranking methods. One case distinguishes a zero delay from a missing value. For routine runs, I kept rejection reasons and counts while dropping unused diagnostic columns.</p>
               <a href="https://github.com/dilatasdelen/dw-dl-swiss-transport/blob/main/tests/test_glue_diagnostics.py">Diagnostic tests</a>
             </div>
             <figure class="evidence-figure">
               <a href="./assets/swiss_transport/glue_event_selection_runs.png" target="_blank" rel="noopener noreferrer" aria-label="Open Glue event selection runs with successful status and two DPUs at full size">
                 <img src="./assets/swiss_transport/glue_event_selection_runs.png" alt="Glue event selection runs with successful status and two DPUs" loading="lazy" decoding="async">
               </a>
-              <figcaption>Job 2 run history · 8 December 2026. The console shows 2 DPUs for these later runs.</figcaption>
+              <figcaption>Later hourly runs in AWS Glue. The benchmark above used a separate four-worker setup.</figcaption>
             </figure>
           </div>
         </div>
@@ -205,28 +145,13 @@
       <section class="validation-section" id="serving">
         <div class="wide-container">
           <p class="eyebrow">GOLD · POSTGRESQL RDS · TABLEAU</p>
-          <h2>From hourly predictions to daily event records</h2>
+          <h2>Designing summaries that preserve meaning</h2>
           <div class="hourly-step">
             <div>
-              <h3>Gold · One service date at a time</h3>
-              <p>For each service date, the team’s Gold job resolves duplicate GTFS-RT candidates across runs. It keeps Ist-Daten records under their own source and enriches events with hourly weather, stop elevation and canton boundaries.</p>
-              <code class="object-path">gold/<wbr>stop_event_analysis/<wbr>service_date=…/<wbr>run_id=…/</code>
-              <a href="https://github.com/dilatasdelen/dw-dl-swiss-transport/blob/main/src/processing/glue_stop_event_analysis.py">Gold transformation</a>
-            </div>
-            <div>
-              <h3>Audit · Which runs count?</h3>
-              <p>The audit checks source coverage, duplicate checks and Parquet outputs. The research summaries read the exact paths in the approved manifest, so reruns cannot inflate the counts.</p>
-              <code class="object-path">quality/<wbr>stop_event_analysis_audit/<wbr>run_id=…/<wbr>input_manifest.json</code>
-              <a href="https://github.com/dilatasdelen/dw-dl-swiss-transport/blob/main/src/processing/audit_stop_event_analysis.py">Audit code</a>
-            </div>
-          </div>
-          <div class="hourly-step">
-            <div>
-              <h3>RDS · A separate Step Functions workflow</h3>
-              <p>With 20 GiB on RDS, the team kept detailed events in S3 and loaded six summaries and two versioned lookups from the 25 November snapshot into PostgreSQL. I defined composite keys in the initial DDL to protect each summary’s grain.</p>
-              <p>Step Functions managed buckets 02–31. Before each launch it checked the script, job configuration and available storage. During execution, a failed monitoring check or less than 5 GiB free triggered a stop request.</p>
-              <p>Each bucket committed its rows and checkpoint in one transaction. The team published the view after SQL reconciliation confirmed all 32 checkpoints and 17,174,568 rows.</p>
-              <a href="https://github.com/dilatasdelen/dw-dl-swiss-transport/blob/main/sql/gold_postgresql.sql">PostgreSQL DDL</a>
+              <h3>What does one row represent?</h3>
+              <p>A predicted delay and a recorded delay can refer to the same stop and time. I included the source, timing status and event type in the PostgreSQL keys so those observations stay distinct. The weather summary also distinguishes individual conditions from grouped comparisons.</p>
+              <p>With 20 GiB on RDS, the team kept event detail in S3 and loaded summaries in batches. The largest summary used 32 partitions. Each partition committed its rows and checkpoint together so a failed load could resume from the last successful batch.</p>
+              <a href="https://github.com/dilatasdelen/dw-dl-swiss-transport/blob/main/sql/gold_postgresql.sql">See the PostgreSQL schema</a>
             </div>
             <figure class="flow-diagram">
               <a href="./assets/swiss_transport/rds-load.svg" target="_blank" rel="noopener noreferrer" aria-label="Open the RDS loading workflow at full size">
@@ -234,49 +159,20 @@
               </a>
             </figure>
           </div>
-          <div class="serving-summary">
-            <div>
-              <span>25 November · RDS</span>
-              <strong>Reconciled summaries</strong>
-              <p>The team loaded summaries from the 474,185,253-event audit. All eight relations matched the source and staging data.</p>
-            </div>
-            <div>
-              <span>5 December · S3</span>
-              <strong>Extended Gold audit</strong>
-              <p>After repairing 60 missing hourly Silver windows, the team approved 498,153,725 events across 391 service dates.</p>
-            </div>
-            <div>
-              <span>Tableau · Hyper extracts</span>
-              <strong>Selective refresh</strong>
-              <p>I extended RQ1 predictions and prepared new RQ1 and RQ3 trends. RQ2, RQ4 and RQ3’s overall comparisons reused the November summaries.</p>
-            </div>
-          </div>
         </div>
       </section>
+
 
       <section class="handoff-section">
         <div class="wide-container handoff-card">
           <div>
-            <p class="eyebrow">FROM PLATFORM TO DECISION</p>
-            <h2>See how the data answers four reliability questions</h2>
-            <p>The companion case study separates recorded arrivals from published predictions, exposes coverage denominators, and keeps causal claims out of descriptive comparisons.</p>
+            <h2>How close was the forecast?</h2>
+            <p>At Luzern Bahnhof, I matched 180 recorded arrivals with published predictions from the five minutes before each scheduled arrival. The dashboard shows how those predictions changed as the bus approached.</p>
           </div>
           <a class="primary-action" href="swiss_transport_dashboard.html">Open dashboard case study</a>
         </div>
       </section>
 
-      <section class="limitations-section">
-        <div class="wide-container">
-          <p class="eyebrow">SCOPE &amp; LIMITATIONS</p>
-          <h2>Coverage of the analysis</h2>
-          <div class="limitations-grid">
-            <article><strong>Historical coverage</strong><p>The historical source lacked 19 October 2026. The audit records this gap alongside the 364 available historical service dates.</p></article>
-            <article><strong>Weather comparisons</strong><p>Differences across weather groups also reflect the routes, schedules and time periods represented in each group.</p></article>
-            <article><strong>Short real-time history</strong><p>Regular GTFS-Realtime collection began in November 2026. The forecast-accuracy pilot covers five lines at one station on one morning.</p></article>
-            <article><strong>Snapshot delivery</strong><p>The Tableau workbook uses fixed extracts with a documented date range for each research question.</p></article>
-          </div>
-        </div>
-      </section>
     </main>
 
     <footer id="footer" class="section">
